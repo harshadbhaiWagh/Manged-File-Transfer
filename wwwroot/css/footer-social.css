@@ -1,0 +1,28 @@
+/* Footer Social Icons - Premium Design */
+footer .d-flex.gap-2 > a {
+  background: rgba(224, 227, 233, 0.582) !important;
+  border: 1px solid rgba(0,0,0,0.1) !important;
+  color: #111111 !important;
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  box-shadow: var(--shadow-sm) !important;
+  margin: 0 2px !important;
+}
+
+footer .d-flex.gap-2 > a:hover {
+  background: #8b5cf6 !important;
+  border-color: #0a070f !important;
+  color: #2f10db !important;
+  transform: translateY(-2px) scale(1.05) !important;
+  box-shadow: 0 8px 25px rgba(139,92,246,0.4) !important;
+}
+
+footer .d-flex.gap-2 > a:active {
+  transform: translateY(0) scale(0.98) !important;
+  box-shadow: var(--shadow-sm) !important;
+}

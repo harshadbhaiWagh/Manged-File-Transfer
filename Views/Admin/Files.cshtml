@@ -1,0 +1,95 @@
+@model IEnumerable<MangedFileTransferV1.Models.FileRecord>
+
+@{
+    ViewData["Title"] = "Manage Files";
+}
+
+<div class="container py-5">
+    <div class="mb-5">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Dashboard</a></li>
+                <li class="breadcrumb-item active">Files</li>
+            </ol>
+        </nav>
+        <h2 class="fw-bold">File Management</h2>
+        <p class="text-muted small">Global oversight of all files uploaded to the system.</p>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-4 shadow-sm border-0 mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm p-4 rounded-4">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>File Name</th>
+                        <th>Owner</th>
+                        <th>Access</th>
+                        <th>Upload Date</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var file in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="bg-primary bg-opacity-10 p-2 rounded-3 text-primary">
+                                        <i class="bi bi-file-earmark-text fs-5"></i>
+                                    </div>
+                                    <div class="overflow-hidden">
+                                        <div class="fw-bold text-truncate" style="max-width: 250px;">@file.FileName</div>
+                                        <div class="smaller text-muted">ID: @file.Id</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="small fw-bold">@file.UploadedBy?.Name</div>
+                                <div class="smaller text-muted">@file.UploadedBy?.Email</div>
+                            </td>
+                            <td>
+                                @{
+                                    var badgeClass = file.AccessType switch
+                                    {
+                                        MangedFileTransferV1.Models.AccessType.Public => "bg-success-subtle text-success",
+                                        MangedFileTransferV1.Models.AccessType.Shared => "bg-info-subtle text-info",
+                                        _ => "bg-danger-subtle text-danger"
+                                    };
+                                }
+                                <span class="badge @badgeClass rounded-pill px-3">
+                                    <i class="bi @(file.AccessType == MangedFileTransferV1.Models.AccessType.Public ? "bi-globe" : "bi-lock") me-1"></i>
+                                    @file.AccessType
+                                </span>
+                            </td>
+                            <td class="small text-muted">
+                                @file.CreatedAt.ToString("MMM dd, yyyy") <br />
+                                @file.CreatedAt.ToString("HH:mm")
+                            </td>
+                            <td class="text-end">
+                                <div class="d-flex justify-content-end gap-2">
+                                    <a href="@file.FileUrl" target="_blank" class="btn btn-light btn-sm rounded-circle shadow-sm" title="View Source">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <form asp-action="DeleteFile" method="post" onsubmit="return confirm('Delete this file? This will remove it from Cloudinary and DB.');">
+                                        <input type="hidden" name="id" value="@file.Id" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                                            <i class="bi bi-trash"></i> Delete
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

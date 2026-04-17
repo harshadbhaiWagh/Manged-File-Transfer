@@ -1,0 +1,208 @@
+@model MangedFileTransferV1.ViewModels.FileListViewModel
+
+@{
+    ViewData["Title"] = "My Files";
+}
+
+<div class="container py-8">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-4 mb-5">
+        <div>
+            <h2 class="fw-bold mb-1">My <span class="text-gradient">Transfers</span></h2>
+            <p class="text-secondary small mb-0">Manage your secure file transfers and access controls.</p>
+        </div>
+        <div>
+            <a asp-action="Upload" class="btn btn-primary btn-lg px-4 shadow-sm">
+                <i class="bi bi-plus-lg me-2"></i> New Upload
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success border-0 shadow-sm rounded-3 animate-fade-up d-flex align-items-center mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-3 fs-5"></i>
+            <div>@TempData["Success"]</div>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger border-0 shadow-sm rounded-3 animate-fade-up d-flex align-items-center mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-3 fs-5"></i>
+            <div>@TempData["Error"]</div>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Search & Filter Bar -->
+    <div class="card border-0 shadow-sm rounded-xl mb-4 p-3 bg-white">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-0"><i class="bi bi-search text-secondary"></i></span>
+                    <input type="text" id="fileSearch" class="form-control bg-light border-0" placeholder="Search files by name...">
+                </div>
+            </div>
+            <div class="col-md-3 ms-auto">
+                <select class="form-select bg-light border-0" id="accessFilter">
+                    <option value="all">All Access Types</option>
+                    <option value="Public">Public</option>
+                    <option value="Private">Private</option>
+                    <option value="Shared">Shared</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-xl overflow-hidden bg-white">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="filesTable">
+                <thead>
+                    <tr>
+                        <th class="ps-4">File Name</th>
+                        <th>Access</th>
+                        <th>Size</th>
+                        <th>Created At</th>
+                        <th class="text-end pe-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Files.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center py-12">
+                                <div class="bg-light bg-opacity-50 w-80 h-80 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 80px; height: 80px;">
+                                    <i class="bi bi-folder-x text-secondary fs-1"></i>
+                                </div>
+                                <h5 class="fw-bold text-dark">No files found</h5>
+                                <p class="text-secondary small">Start by uploading your first secure file.</p>
+                                <a asp-action="Upload" class="btn btn-outline-primary mt-3">Upload Now</a>
+                            </td>
+                        </tr>
+                    }
+                    @foreach (var file in Model.Files)
+                    {
+                        <tr class="file-row" data-name="@file.FileName.ToLower()" data-access="@file.AccessType">
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="bg-primary bg-opacity-10 p-2 rounded-3 text-primary">
+                                        @{
+                                            var icon = file.FileName.EndsWith(".pdf") ? "bi-file-pdf" : 
+                                                      file.FileName.EndsWith(".zip") ? "bi-file-zip" : "bi-file-earmark-text";
+                                        }
+                                        <i class="bi @icon fs-5"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark small mb-0">@file.FileName</div>
+                                        <div class="text-secondary smaller">@file.UploadedBy?.Name</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                @switch (file.AccessType)
+                                {
+                                    case MangedFileTransferV1.Models.AccessType.Public:
+                                        <span class="badge bg-success-subtle text-success border border-success border-opacity-10">Public</span>
+                                        break;
+                                    case MangedFileTransferV1.Models.AccessType.Private:
+                                        <span class="badge bg-danger-subtle text-danger border border-danger border-opacity-10">Private</span>
+                                        break;
+                                    case MangedFileTransferV1.Models.AccessType.Shared:
+                                        <span class="badge bg-info-subtle text-info border border-info border-opacity-10">Shared</span>
+                                        break;
+                                }
+                            </td>
+                            <td class="text-secondary small">
+                                @{
+                                    string sizeDisplay;
+                                    if (file.Size >= 1024 * 1024)
+                                    {
+                                        sizeDisplay = $"{file.Size / (1024.0 * 1024.0):N2} MB";
+                                    }
+                                    else if (file.Size >= 1024)
+                                    {
+                                        sizeDisplay = $"{file.Size / 1024.0:N2} KB";
+                                    }
+                                    else
+                                    {
+                                        sizeDisplay = $"{file.Size} B";
+                                    }
+                                }
+                                @sizeDisplay
+                            </td>
+                            <td class="text-secondary small">@file.CreatedAt.ToString("MMM dd, yyyy")</td>
+                            <td class="text-end pe-4">
+                                <div class="d-flex justify-content-end gap-2">
+                                    <a asp-action="Download" asp-route-id="@file.Id" class="btn btn-light btn-sm rounded-3 border" title="Download">
+                                        <i class="bi bi-download"></i>
+                                    </a>
+                                    @if (file.UploadedById == Model.CurrentUserId || Model.IsAdmin)
+                                    {
+                                        <a asp-action="Share" asp-route-id="@file.Id" class="btn btn-light btn-sm rounded-3 border" title="Share">
+                                            <i class="bi bi-share"></i>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="btn btn-light btn-sm rounded-3 border disabled" title="Only owner can share">
+                                            <i class="bi bi-share text-muted"></i>
+                                        </span>
+                                    }
+                                    <div class="dropdown">
+                                        <button class="btn btn-light btn-sm rounded-3 border" type="button" data-bs-toggle="dropdown">
+                                            <i class="bi bi-three-dots"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-3">
+                                            <li><a class="dropdown-item py-2" href="#"><i class="bi bi-pencil me-2"></i> Rename</a></li>
+                                            <li><hr class="dropdown-divider opacity-50"></li>
+                                            <li>
+                                                <form asp-action="Delete" asp-route-id="@file.Id" method="post" onsubmit="return confirm('Are you sure?');">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="dropdown-item py-2 text-danger">
+                                                        <i class="bi bi-trash me-2"></i> Delete Permanently
+                                                    </button>
+                                                </form>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const searchInput = document.getElementById('fileSearch');
+        const filterSelect = document.getElementById('accessFilter');
+        const rows = document.querySelectorAll('.file-row');
+
+        function filterFiles() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const filterValue = filterSelect.value;
+
+            rows.forEach(row => {
+                const name = row.getAttribute('data-name');
+                const access = row.getAttribute('data-access');
+                
+                const matchesSearch = name.includes(searchTerm);
+                const matchesFilter = filterValue === 'all' || access === filterValue;
+
+                if (matchesSearch && matchesFilter) {
+                    row.classList.remove('d-none');
+                } else {
+                    row.classList.add('d-none');
+                }
+            });
+        }
+
+        searchInput.addEventListener('input', filterFiles);
+        filterSelect.addEventListener('change', filterFiles);
+    </script>
+}
+

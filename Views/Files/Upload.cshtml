@@ -1,0 +1,181 @@
+@model MangedFileTransferV1.ViewModels.FileUploadViewModel
+
+@{
+    ViewData["Title"] = "Secure Upload";
+}
+
+<div class="container py-10">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="text-center mb-5">
+                <h2 class="fw-bold mb-2">Secure File <span class="text-gradient">Upload</span></h2>
+                <p class="text-secondary">Your files are encrypted before storage.</p>
+            </div>
+
+            <div class="card border-0 shadow-premium p-4 p-md-5 rounded-2xl">
+                <form asp-action="Upload" method="post" enctype="multipart/form-data" id="uploadForm">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3 small mb-4"></div>
+                    
+                    <!-- Modern Upload Zone -->
+                    <div class="mb-5">
+                        <label class="form-label fw-bold mb-3">Select File</label>
+                        <div class="upload-zone position-relative" id="dropZone">
+                            <input asp-for="File" class="position-absolute top-0 start-0 w-100 h-100 opacity-0 cursor-pointer" type="file" id="fileInput" />
+                            <div id="uploadPlaceholder">
+                                <div class="bg-primary bg-opacity-10 w-60 h-60 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 64px; height: 64px;">
+                                    <i class="bi bi-cloud-arrow-up text-primary fs-2"></i>
+                                </div>
+                                <h6 class="fw-bold mb-1">Click or drag file to upload</h6>
+                                <p class="text-secondary smaller mb-0">Maximum file size: 10MB</p>
+                            </div>
+                            <div id="filePreview" class="d-none animate-fade-up">
+                                <div class="d-flex align-items-center justify-content-center gap-3">
+                                    <div class="bg-success bg-opacity-10 p-3 rounded-3 text-success">
+                                        <i class="bi bi-file-earmark-check fs-3"></i>
+                                    </div>
+                                    <div class="text-start">
+                                        <div class="fw-bold text-dark small" id="fileNameDisplay">filename.pdf</div>
+                                        <div class="text-secondary smaller" id="fileSizeDisplay">0 KB</div>
+                                    </div>
+                                    <button type="button" class="btn btn-link text-danger p-0" id="removeFile">
+                                        <i class="bi bi-x-circle fs-5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <span asp-validation-for="File" class="text-danger smaller mt-2 d-block"></span>
+                    </div>
+
+                    <!-- Access Type Section -->
+                    <div class="mb-5">
+                        <label asp-for="AccessType" class="form-label fw-bold mb-3">Privacy Settings</label>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <div class="form-check p-0">
+                                    <input class="btn-check" type="radio" asp-for="AccessType" value="0" id="accessPublic">
+                                    <label class="btn btn-outline-secondary border w-100 text-start p-3 rounded-xl d-flex align-items-center gap-3" for="accessPublic">
+                                        <div class="bg-success bg-opacity-10 text-success p-2 rounded-3"><i class="bi bi-globe"></i></div>
+                                        <div>
+                                            <div class="fw-bold small">Public Access</div>
+                                            <div class="text-secondary smaller">Anyone with the link can view</div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check p-0">
+                                    <input class="btn-check" type="radio" asp-for="AccessType" value="1" id="accessPrivate">
+                                    <label class="btn btn-outline-secondary border w-100 text-start p-3 rounded-xl d-flex align-items-center gap-3" for="accessPrivate">
+                                        <div class="bg-danger bg-opacity-10 text-danger p-2 rounded-3"><i class="bi bi-lock"></i></div>
+                                        <div>
+                                            <div class="fw-bold small">Private Access</div>
+                                            <div class="text-secondary smaller">Only you can view and manage</div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check p-0">
+                                    <input class="btn-check" type="radio" asp-for="AccessType" value="2" id="accessShared">
+                                    <label class="btn btn-outline-secondary border w-100 text-start p-3 rounded-xl d-flex align-items-center gap-3" for="accessShared">
+                                        <div class="bg-info bg-opacity-10 text-info p-2 rounded-3"><i class="bi bi-people"></i></div>
+                                        <div>
+                                            <div class="fw-bold small">Shared Access</div>
+                                            <div class="text-secondary smaller">Explicitly share with others</div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-3">
+                        <button type="submit" class="btn btn-primary btn-lg shadow-sm py-3" id="submitBtn">
+                            <i class="bi bi-shield-lock me-2"></i> Start Secure Upload
+                        </button>
+                        <a asp-action="Index" class="btn btn-link text-secondary text-decoration-none small">Cancel and go back</a>
+                    </div>
+                </form>
+
+                <!-- Hidden Progress UI (Shown via JS if needed) -->
+                <div id="progressSection" class="d-none mt-4 animate-fade-up">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="small fw-bold">Uploading...</span>
+                        <span class="small text-primary fw-bold" id="progressText">0%</span>
+                    </div>
+                    <div class="progress" style="height: 8px; border-radius: 10px;">
+                        <div class="progress-bar bg-primary progress-bar-striped progress-bar-animated" id="progressBar" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const placeholder = document.getElementById('uploadPlaceholder');
+        const preview = document.getElementById('filePreview');
+        const nameDisplay = document.getElementById('fileNameDisplay');
+        const sizeDisplay = document.getElementById('fileSizeDisplay');
+        const removeBtn = document.getElementById('removeFile');
+        const form = document.getElementById('uploadForm');
+        const progressSection = document.getElementById('progressSection');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                const file = this.files[0];
+                nameDisplay.textContent = file.name;
+                sizeDisplay.textContent = (file.size / 1024).toFixed(1) + ' KB';
+                placeholder.classList.add('d-none');
+                preview.classList.remove('d-none');
+                dropZone.classList.add('bg-primary-light', 'border-primary');
+            }
+        });
+
+        removeBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            fileInput.value = '';
+            placeholder.classList.remove('d-none');
+            preview.classList.add('d-none');
+            dropZone.classList.remove('bg-primary-light', 'border-primary');
+        });
+
+        ['dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, e => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+        });
+
+        dropZone.addEventListener('dragover', () => dropZone.classList.add('dragging'));
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragging'));
+        dropZone.addEventListener('drop', (e) => {
+            dropZone.classList.remove('dragging');
+            if (e.dataTransfer && e.dataTransfer.files.length > 0) {
+                fileInput.files = e.dataTransfer.files;
+                fileInput.dispatchEvent(new Event('change'));
+            }
+        });
+
+        form.addEventListener('submit', function() {
+            if (fileInput.files.length > 0) {
+                progressSection.classList.remove('d-none');
+                // Simple visual simulation of progress
+                let width = 0;
+                const interval = setInterval(() => {
+                    if (width >= 90) clearInterval(interval);
+                    width += 5;
+                    progressBar.style.width = width + '%';
+                    progressText.textContent = width + '%';
+                }, 200);
+            }
+        });
+    </script>
+}
+
